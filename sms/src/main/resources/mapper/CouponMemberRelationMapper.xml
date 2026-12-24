@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.sms.mapper.CouponMemberRelationMapper">
+    <select id="listMine" resultType="com.dongd.sms.pojo.vo.CouponBasicVo">
+        select
+            c.id, c.name, c.type, c.amount, c.collect_limit, c.use_scope, c.use_threshold,
+            c.published_count, c.collected_count, c.collect_time, c.begin_time, c.end_time,
+            cmr.coupon_count as stock,
+            greatest(c.published_count - c.collected_count, 0) as remain_count
+        from coupon c
+                 join coupon_member_relation cmr on cmr.coupon_id = c.id
+        where cmr.member_id = #{memberId}
+          and cmr.coupon_count &gt; 0
+        order by c.end_time asc
+    </select>
+
+    <select id="listClaimable" resultType="com.dongd.sms.pojo.vo.CouponBasicVo">
+        select
+            c.id, c.name, c.type, c.amount, c.collect_limit, c.use_scope, c.use_threshold,
+            c.published_count, c.collected_count, c.collect_time, c.begin_time, c.end_time,
+            coalesce(cmr.coupon_count, 0) as stock,
+            greatest(c.published_count - c.collected_count, 0) as remain_count
+        from coupon c
+                 left join coupon_member_relation cmr
+                           on cmr.coupon_id = c.id and cmr.member_id = #{memberId}
+        where c.published_count &gt; 0
+          and c.end_time &gt;= #{now}
+        order by c.id desc
+    </select>
+
+    <insert id="increaseCouponCount">
+        insert into coupon_member_relation (member_id, coupon_id, coupon_count)
+        values (#{memberId}, #{couponId}, 1)
+        on conflict (member_id, coupon_id)
+            do update set coupon_count = coupon_member_relation.coupon_count + 1
+            where coupon_member_relation.coupon_count &lt; #{collectLimit}
+    </insert>
+
+    <update id="decreaseCouponCount">
+        update coupon_member_relation
+        set coupon_count = coupon_count - 1
+        where member_id = #{memberId}
+          and coupon_id = #{couponId}
+          and coupon_count &gt; 0
+    </update>
+</mapper>

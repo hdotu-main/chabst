@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.ProductCommentMapper">
+
+    <select id="getCommentRating" resultType="com.dongd.pms.pojo.vo.ProductCommentRatingVo"
+            parameterType="java.lang.Long">
+        select
+        coalesce(avg(pc.star), 0) rating, count(pc.id) rate_count,
+        coalesce(sum(case when pc.star = 5 then 1 else 0 end), 0) as fiveStarCount,
+        coalesce(sum(case when pc.star = 4 then 1 else 0 end), 0) as fourStarCount,
+        coalesce(sum(case when pc.star = 3 then 1 else 0 end), 0) as threeStarCount,
+        coalesce(sum(case when pc.star = 2 then 1 else 0 end), 0) as twoStarCount,
+        coalesce(sum(case when pc.star = 1 then 1 else 0 end), 0) as oneStarCount
+        from product_comment pc
+        where pc.product_id = #{productId} and pc.status = 1
+    </select>
+</mapper>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.sms.mapper.CouponMapper">
+    <resultMap id="CouponVoMap" type="com.dongd.sms.pojo.vo.CouponVo" autoMapping="true">
+        <id property="id" column="c_id"/>
+        <collection property="couponCategoryRelationList" ofType="com.dongd.sms.pojo.entity.CouponCategoryRelation" autoMapping="true">
+            <id property="id" column="ccr_id"/>
+            <id property="couponId" column="ccr_coupon_id"/>
+        </collection>
+        <collection property="couponProductRelationList" ofType="com.dongd.sms.pojo.entity.CouponProductRelation" autoMapping="true">
+            <id property="id" column="cpr_id"/>
+            <id property="couponId" column="cpr_coupon_id"/>
+        </collection>
+    </resultMap>
+
+    <select id="getDetailById" resultMap="CouponVoMap">
+        select
+        c.id c_id, c.name, c.type, c.count, c.amount, c.collect_limit, c.use_scope, c.use_threshold, c.published_count,
+        c.collected_count, c.used_count, c.collect_time, c.begin_time, c.end_time,
+        ccr.id ccr_id, ccr.coupon_id ccr_coupon_id, ccr.category_id, ccr.category_name, ccr.parent_category_name,
+        cpr.id cpr_id, cpr.coupon_id cpr_coupon_id, cpr.product_id, cpr.product_name, cpr.product_sn
+        from coupon c
+        left join coupon_category_relation ccr on ccr.coupon_id = c.id
+        left join coupon_product_relation cpr on cpr.coupon_id = c.id
+        where c.id = #{id}
+    </select>
+
+    <update id="increaseCollectedCount">
+        update coupon
+        set collected_count = collected_count + 1
+        where id = #{couponId}
+          and published_count &gt; collected_count
+          and collect_time &lt;= #{now}
+          and begin_time &lt;= #{now}
+          and end_time &gt;= #{now}
+    </update>
+</mapper>

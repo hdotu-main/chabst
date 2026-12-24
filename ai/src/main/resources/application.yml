@@ -1,0 +1,54 @@
+server:
+  port: 8086
+  servlet:
+    context-path: /ai
+
+spring:
+  application:
+    name: ai
+  autoconfigure:
+    # spring-ai-alibaba 2.0.0-M1.1 的 AutoConfiguration.imports 声明了 jar 中不存在的 Multimodal 自动配置类
+    exclude:
+      - com.alibaba.cloud.ai.autoconfigure.dashscope.DashScopeMultimodalEmbeddingAutoConfiguration
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+        file-extension: yaml
+  config:
+    import:
+      - nacos:redis.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:seata.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:minio.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:postgresql.yml?group=crm&refreshEnabled=true
+      - nacos:openai.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:dashscope.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:jwt.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:file-size-limit.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:openfeign.yml?group=DEFAULT_GROUP&refreshEnabled=true
+  ai:
+    model:
+      # ai 模块同时引入了 openai 与 dashscope 两个 starter，显式指定向量模型使用 openai 自动配置（与 openai.yml 保持一致）
+      embedding: openai
+      embedding.text: openai
+    mcp:
+      server:
+        name: ai-mcp-server
+        type: SYNC
+        protocol: SSE
+
+# 可观测性:暴露 Actuator 端点,spring-ai 会自动注册模型调用/工具调用/向量检索的 Micrometer 指标与 trace
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

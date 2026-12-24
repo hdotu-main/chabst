@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  main:
+    web-application-type: reactive
+  config:
+    import:
+      - nacos:jwt.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:redis.yml?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+        file-extension: yaml
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          default-filters:
+            - StripPrefix=1
+          routes:
+            - id: crm
+              uri: lb://crm
+              predicates:
+                - Path=/api/crm/**
+            - id: oms
+              uri: lb://oms
+              predicates:
+                - Path=/api/oms/**
+            - id: pms
+              uri: lb://pms
+              predicates:
+                - Path=/api/pms/**
+            - id: search
+              uri: lb://search
+              predicates:
+                - Path=/api/search/**
+            - id: sms
+              uri: lb://sms
+              predicates:
+                - Path=/api/sms/**
+            - id: ai
+              uri: lb://ai
+              predicates:
+                - Path=/api/ai/**
+            - id: websocket
+              uri: lb://crm
+              predicates:
+                - Path=/api/crm/webSocket/**

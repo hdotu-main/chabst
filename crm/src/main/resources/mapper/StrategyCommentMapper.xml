@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.crm.mapper.StrategyCommentMapper">
+    <select id="rollPageComments" resultType="com.dongd.crm.pojo.vo.StrategyCommentVo">
+        select
+        sc.id, sc.member_id, m.nickname member_name, m.avatar member_avatar, sc.content, sc.like_count, sc.create_time,
+        (select count(id) from strategy_reply sr where sr.comment_id = sc.id) reply_count
+        from strategy_comment sc
+        left join member m on m.id = sc.member_id
+        <where>
+            and sc.strategy_id = #{strategyId}
+            <if test="order == 0 and lastLikeCount != null">
+                and (sc.like_count &lt; #{lastLikeCount} or (sc.like_count = #{lastLikeCount} and sc.id &lt; #{lastCommentId}))
+            </if>
+            <if test="order == 0 and lastLikeCount == null and lastCommentId != null">
+                and sc.id &lt; #{lastCommentId}
+            </if>
+            <if test="order == 1 and lastCommentId != null">
+                and sc.id &lt; #{lastCommentId}
+            </if>
+        </where>
+        order by
+        <if test="order == 0">sc.like_count desc, sc.id desc</if>
+        <if test="order == 1">sc.id desc</if>
+        limit 10
+    </select>
+
+    <select id="listMessageByIds" resultType="com.dongd.common.pojo.dto.crm.MessageDto">
+        select
+        sc.id, sc.id comment_id, sc.content, sc.create_time, sc.member_id, sc.strategy_id, s.title target, s.title
+        from strategy_comment sc
+        left join strategy s on s.id = sc.strategy_id
+        <if test="list != null and list.size != 0">
+            where sc.id in
+            <foreach item="item" index="index" collection="list" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="list == null or list.size == 0">
+            where 1 = 0
+        </if>
+    </select>
+</mapper>

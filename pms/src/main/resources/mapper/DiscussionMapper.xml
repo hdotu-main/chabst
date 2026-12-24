@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.DiscussionMapper">
+    <select id="listMessageByIdsDiscussion" resultType="com.dongd.common.pojo.dto.crm.MessageDto">
+        select
+        d.content, d.create_time, d.member_id, p.name target
+        from discussion d
+        left join product p on p.id = d.product_id
+        <if test="ids != null and ids.size() != 0">
+            where d.id in
+            <foreach item="item" index="index" collection="ids" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids == null or ids.size() == 0">
+            where 1 = 0
+        </if>
+    </select>
+
+    <select id="listMessageByIdsReply" resultType="com.dongd.common.pojo.dto.crm.MessageDto">
+        select
+        d.content, d.create_time, d.member_id, dd.content target
+        from discussion d
+        left join discussion dd on dd.id = d.owner_id
+        <if test="ids != null and ids.size() != 0">
+            where d.id in
+            <foreach item="item" index="index" collection="ids" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="ids == null or ids.size() == 0">
+            where 1 = 0
+        </if>
+    </select>
+</mapper>

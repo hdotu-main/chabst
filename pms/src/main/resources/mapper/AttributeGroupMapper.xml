@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.AttributeGroupMapper">
+    <resultMap id="AttributeGroupVoMap" type="com.dongd.pms.pojo.vo.AttributeGroupVo" autoMapping="true">
+        <id property="id" column="ag_id"/>
+        <result property="name" column="ag_name"/>
+        <collection property="attributeList" ofType="com.dongd.pms.pojo.entity.Attribute" autoMapping="true">
+            <id property="id" column="a_id"/>
+            <result property="name" column="a_name"/>
+        </collection>
+    </resultMap>
+
+    <select id="listWithAttribute" resultMap="AttributeGroupVoMap">
+        select
+        ag.id ag_id, ag.name ag_name,
+        a.id a_id, a.name a_name, a.type, a.search_type, a.select_type, a.select_value
+        from attribute_group ag
+        left join attribute_attribute_group_relation aagr on aagr.attribute_group_id = ag.id
+        left join attribute a on a.id = aagr.attribute_id
+    </select>
+</mapper>

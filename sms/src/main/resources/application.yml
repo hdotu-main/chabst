@@ -1,0 +1,28 @@
+server:
+  port: 8085
+  servlet:
+    context-path: /sms
+
+spring:
+  application:
+    name: sms
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+      config:
+        server-addr: ${NACOS_SERVER_ADDR}
+        username: ${NACOS_USER}
+        password: ${NACOS_PASSWORD}
+        file-extension: yaml
+  config:
+    import:
+      - nacos:redis.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:seata.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:minio.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:postgresql.yml?group=sms&refreshEnabled=true
+      - nacos:jwt.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:openai.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:openfeign.yml?group=DEFAULT_GROUP&refreshEnabled=true

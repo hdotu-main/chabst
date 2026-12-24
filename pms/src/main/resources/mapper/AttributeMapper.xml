@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.AttributeMapper">
+    <select id="listByCategoryId" resultType="com.dongd.pms.pojo.vo.AttributeVo">
+        select
+        a.id, a.name, aagr.attribute_group_id
+        from attribute a
+        left join category_attribute_relation car on car.attribute_id = a.id
+        left join attribute_attribute_group_relation aagr on aagr.attribute_id = a.id
+        where car.category_id = #{categoryId}
+    </select>
+
+    <select id="pageItem" resultType="com.dongd.pms.pojo.entity.Attribute">
+        select a.*
+        from attribute a
+        left join category_attribute_relation car on car.attribute_id = a.id
+        <where>
+            <if test="attributeQo.categoryId != null">
+                and car.category_id = #{attributeQo.categoryId}
+            </if>
+        </where> order by ${attributeQo.order} ${attributeQo.sort}
+    </select>
+</mapper>

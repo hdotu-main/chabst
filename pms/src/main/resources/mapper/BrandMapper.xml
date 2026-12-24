@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.BrandMapper">
+    <select id="listByCategoryId" resultType="com.dongd.pms.pojo.vo.BrandVo" parameterType="java.lang.Long">
+        select
+        b.*
+        from brand b
+        left join category_brand_relation cbr on cbr.brand_id = b.id
+        where cbr.category_id = #{categoryId} and b.status = 1
+    </select>
+</mapper>

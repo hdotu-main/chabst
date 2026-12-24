@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.crm.mapper.StrategyReplyMapper">
+    <select id="pageReplies" resultType="com.dongd.crm.pojo.vo.StrategyReplyVo">
+        select sr.id,
+               sr.member_id,
+               m.nickname,
+               m.avatar,
+               sr.target_name,
+               sr.content,
+               sr.like_count,
+               sr.create_time,
+               case when sr.target_name IS NULL or sr.target_name = '' then true else false end as is_to_comment
+        from strategy_reply sr
+                 left join member m on m.id = sr.member_id
+        where sr.comment_id = #{commentId}
+        order by sr.create_time desc, sr.like_count desc
+    </select>
+
+    <select id="listMessageByIds" resultType="com.dongd.common.pojo.dto.crm.MessageDto">
+        select
+        sr.id, sr.id reply_id, sc.id comment_id, sr.content, sr.create_time, sr.member_id, sc.content target, sc.strategy_id, s.title
+        from strategy_reply sr
+        left join strategy_comment sc on sc.id = sr.comment_id
+        left join strategy s on s.id = sc.strategy_id
+        <if test="list != null and list.size() != 0">
+            where sr.id in
+            <foreach item="item" index="index" collection="list" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="list == null or list.size == 0">
+            where 1 = 0
+        </if>
+    </select>
+</mapper>

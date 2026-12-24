@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.SkuStockMapper">
+
+    <select id="getSkuProductBySkuId" resultType="com.dongd.common.pojo.dto.pms.SkuProductDto">
+        select
+            s.id as skuId,
+            s.sku_code as skuCode,
+            s.product_id as productId,
+            s.price as price,
+            s.stock as stock,
+            s.picture as picture,
+            s.promotion_price as promotionPrice,
+            p.product_sn as productSn,
+            p.name as productName,
+            p.cover as cover,
+            p.freight_id as freightId,
+            p.weight as weight,
+            p.promotion_type as promotionType
+        from sku_stock s
+        left join product p on s.product_id = p.id
+        where s.id = #{skuId}
+    </select>
+</mapper>

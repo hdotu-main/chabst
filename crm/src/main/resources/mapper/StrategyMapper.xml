@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.crm.mapper.StrategyMapper">
+    <select id="rollPageByCateId" resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence
+        from strategy s
+        left join member m on m.id = s.member_id
+        <where>
+            <if test="lastStrategyId != null">and s.id &lt; #{lastStrategyId}</if>
+            <if test="memberId != null">and s.member_id = #{memberId}</if>
+            <if test="status != null">and s.status = #{status}</if>
+            <if test="createTime != null">and s.create_time &gt;= #{createTime}</if>
+            <if test="categoryIds != null and categoryIds.size() > 0">
+                and s.category_id in
+                <foreach item="item" collection="categoryIds" separator="," open="(" close=")" index="">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        order by s.id desc
+        limit #{rollPageSize}
+    </select>
+
+    <select id="rollPageFavorite" resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence
+        from strategy s
+        left join favorite_strategy fs on fs.strategy_id = s.id
+        left join member m on m.id = s.member_id
+        where fs.member_id = #{param2} and s.status = 0
+        <if test="param1 != null">and fs.create_time &lt; #{param1}</if>
+        order by fs.create_time desc, s.id desc
+        limit 10
+    </select>
+
+    <select id="getDetail" resultType="com.dongd.crm.pojo.vo.StrategyDetailVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as avatar, s.category_id, s.title, s.status, s.violation_reason,
+        s.like_count, s.comment_count, s.favorite_count, s.create_time, s.pic_sequence, s.topic_id,
+        s.topic_name, s.product_id, s.content,
+        (select count(f.id) from follow f where #{memberId} = f.member_id and f.follow_id = s.member_id) > 0 is_follow,
+        (select count(f.id) from follow f where #{memberId} = f.follow_id and f.member_id = s.member_id) > 0 is_fan
+        from strategy s
+        left join member m on m.id = s.member_id
+        where s.id = #{strategyId}
+    </select>
+
+    <select id="listFollowIdsWhoNeed2BePull" resultType="java.lang.Long">
+        select f.follow_id
+        from follow f
+                 left join member m on f.follow_id = m.id
+        where f.member_id = #{memberId}
+          and m.fan_count &gt;= 10000
+    </select>
+
+    <select id="rollPageByMemberId" resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence, s.create_time
+        from strategy s
+        left join member m on m.id = s.member_id
+        where s.member_id = #{memberId} and s.status = 0
+        <if test="lastCreateTime != null">and s.create_time &lt; #{lastCreateTime}</if>
+        order by s.create_time desc, s.id desc limit 10
+    </select>
+
+    <select id="rollPageMine" parameterType="com.dongd.crm.pojo.qo.StrategyMineQo"
+            resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence, s.create_time
+        from strategy s
+        left join member m on m.id = s.member_id
+        where s.member_id = #{memberId} and s.status = 0
+        <choose>
+            <when test="sortType == 'like'">
+                <choose>
+                    <when test="order == 'asc'">
+                        <if test="lastId != null">
+                            and (coalesce(s.like_count, 0) &gt; #{lastLikeCount}
+                            or (coalesce(s.like_count, 0) = #{lastLikeCount} and s.id &gt; #{lastId}))
+                        </if>
+                        order by coalesce(s.like_count, 0) asc, s.id asc
+                    </when>
+                    <otherwise>
+                        <if test="lastId != null">
+                            and (coalesce(s.like_count, 0) &lt; #{lastLikeCount}
+                            or (coalesce(s.like_count, 0) = #{lastLikeCount} and s.id &lt; #{lastId}))
+                        </if>
+                        order by coalesce(s.like_count, 0) desc, s.id desc
+                    </otherwise>
+                </choose>
+            </when>
+            <otherwise>
+                <choose>
+                    <when test="order == 'asc'">
+                        <if test="lastId != null and lastCreateTime != null">
+                            and (s.create_time &gt; #{lastCreateTime}
+                            or (s.create_time = #{lastCreateTime} and s.id &gt; #{lastId}))
+                        </if>
+                        order by s.create_time asc, s.id asc
+                    </when>
+                    <otherwise>
+                        <if test="lastId != null and lastCreateTime != null">
+                            and (s.create_time &lt; #{lastCreateTime}
+                            or (s.create_time = #{lastCreateTime} and s.id &lt; #{lastId}))
+                        </if>
+                        order by s.create_time desc, s.id desc
+                    </otherwise>
+                </choose>
+            </otherwise>
+        </choose>
+        limit #{limit}
+    </select>
+
+    <select id="listByIds" resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence, s.create_time
+        from strategy s
+        left join member m on m.id = s.member_id
+        where s.status = 0 and s.id in
+        <foreach item="item" collection="strategyIds" separator="," open="(" close=")" index="">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="rollPageByTopicId" resultType="com.dongd.crm.pojo.vo.StrategyVo"
+            parameterType="com.dongd.crm.pojo.qo.StrategyTopicQo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar, s.title,
+        s.like_count, s.pic_sequence, s.create_time
+        from strategy s
+        left join member m on m.id = s.member_id
+        <where>
+            and s.status = 0
+            <if test="topicId != null">and s.topic_id = #{topicId}</if>
+            <if test="sort == 1 and lastStrategyId != null">and s.id &lt; #{lastStrategyId}</if>
+            <if test="sort == 0">
+                <if test="lastLikeCount != null and lastStrategyId != null">
+                    and (s.like_count &lt; #{lastLikeCount}
+                    or (s.like_count = #{lastLikeCount} and s.id &lt; #{lastStrategyId}))
+                </if>
+                <if test="lastLikeCount != null and lastStrategyId == null">
+                    and s.like_count &lt; #{lastLikeCount}
+                </if>
+                <if test="lastLikeCount == null and lastStrategyId != null">
+                    and s.id &lt; #{lastStrategyId}
+                </if>
+            </if>
+        </where>
+        order by
+        <if test="sort == 0">s.like_count desc, s.id desc</if>
+        <if test="sort == 1">s.id desc</if>
+        limit 10
+    </select>
+
+    <select id="listRecommendCandidates" resultType="com.dongd.crm.pojo.vo.StrategyVo">
+        select
+        s.id, s.member_id, coalesce(m.nickname, s.member_name) as member_name, coalesce(m.avatar, s.member_avatar) as member_avatar,
+        s.title, s.like_count, s.comment_count, s.favorite_count, s.category_id, s.product_id, s.pic_sequence, s.create_time
+        from strategy s
+        left join member m on m.id = s.member_id
+        <where>
+            <if test="status != null">and s.status = #{status}</if>
+            <if test="productId != null">and s.product_id = #{productId}</if>
+            <if test="categoryIds != null and categoryIds.size() > 0">
+                and s.category_id in
+                <foreach item="item" collection="categoryIds" separator="," open="(" close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        order by s.id desc
+        <if test="limit != null">limit #{limit}</if>
+    </select>
+</mapper>

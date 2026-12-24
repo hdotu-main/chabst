@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.crm.mapper.FavoriteProductMapper">
+
+    <insert id="insertIgnore">
+        insert into favorite_product (member_id, product_id, create_time)
+        values (#{memberId}, #{productId}, #{createTime})
+        on conflict (member_id, product_id) do nothing
+    </insert>
+
+    <delete id="deleteByMemberAndProduct">
+        delete from favorite_product
+        where member_id = #{memberId} and product_id = #{productId}
+    </delete>
+
+</mapper>

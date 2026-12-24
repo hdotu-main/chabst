@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.crm.mapper.DialogueMapper">
+        <select id="rollPageDialogue" resultType="com.dongd.crm.pojo.vo.DialogueVo">
+            select d.id, m.id as target_id, m.nickname, m.avatar,
+            (select content from chat where (member_id = #{userId} and target_id = m.id) or (member_id = m.id and target_id
+            = #{userId}) order by create_time desc limit 1) content,
+            (select create_time from chat where (member_id = #{userId} and target_id = m.id) or (member_id = m.id and
+            target_id = #{userId}) order by create_time desc limit 1) create_time
+            from dialogue d
+            left join "member" m on case when d.member_id = #{userId} then d.target_id else d.member_id end = m.id
+            where (d.member_id = #{userId} or d.target_id = #{userId})
+            <if test="lastDialogueId != null">
+                and d.id &lt; #{lastDialogueId}
+            </if>
+            order by coalesce((select max(c.create_time) from chat c where (c.member_id = #{userId} and c.target_id = m.id) or (c.member_id = m.id and c.target_id = #{userId})), timestamp '1970-01-01 00:00:00') desc, d.id desc
+            limit 10
+        </select>
+
+        <select id="getDialogue" resultType="com.dongd.crm.pojo.vo.DialogueVo">
+            select d.id, m.id as target_id, m.nickname, m.avatar,
+            (select content from chat where (member_id = #{userId} and target_id = m.id) or (member_id = m.id and target_id
+            = #{userId}) order by create_time desc limit 1) content,
+            (select create_time from chat where (member_id = #{userId} and target_id = m.id) or (member_id = m.id and
+            target_id = #{userId}) order by create_time desc limit 1) create_time
+            from dialogue d
+            left join "member" m on case when d.member_id = #{userId} then d.target_id else d.member_id end = m.id
+            where (d.member_id = #{userId} and d.target_id = #{targetId}) or (d.member_id = #{targetId} and d.target_id = #{userId})
+            limit 1
+        </select>
+
+        <select id="getDialogueMeta" resultType="com.dongd.crm.pojo.vo.DialogueVo">
+            select d.id, m.id as target_id, m.nickname, m.avatar
+            from dialogue d
+            left join "member" m on case when d.member_id = #{userId} then d.target_id else d.member_id end = m.id
+            where (d.member_id = #{userId} and d.target_id = #{targetId}) or (d.member_id = #{targetId} and d.target_id = #{userId})
+            limit 1
+        </select>
+</mapper>

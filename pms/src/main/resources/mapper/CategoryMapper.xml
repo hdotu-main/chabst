@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dongd.pms.mapper.CategoryMapper">
+    <select id="listByProductIds" resultType="com.dongd.common.pojo.dto.pms.CategoryBasicDto">
+        select distinct p.category_id as id, p.category_name as name from product p where p.id in
+        <foreach item="id" collection="productIds" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>
