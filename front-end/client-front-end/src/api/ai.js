@@ -2,7 +2,8 @@
  * AI 相关 API
  */
 const isDev = import.meta.env.DEV
-const baseURL = isDev ? '/gateway' : import.meta.env.VITE_API_BASE_URL
+// 去掉末尾斜杠，避免生产环境 baseURL 为 "/" 时拼出 "//api/..." 被浏览器当作协议相对 URL
+const baseURL = (isDev ? '/gateway' : import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
 
 const CUSTOMER_SERVICE_PATH = '/api/ai/ai-customer-service'
 
