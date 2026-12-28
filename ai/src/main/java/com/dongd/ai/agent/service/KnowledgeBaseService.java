@@ -65,6 +65,23 @@ public class KnowledgeBaseService {
     }
 
     /**
+     * 确保客服知识库已初始化:知识库为空时自动同步内置 FAQ,已有数据则跳过
+     * <p>启动时调用,避免 RAG 检索不到任何知识导致客服只能给出通用回复</p>
+     */
+    public void ensureInitialized() {
+        try {
+            if (search("退货政策", 1).isEmpty()) {
+                log.info("AI客服知识库为空,开始自动同步内置FAQ");
+                sync();
+            } else {
+                log.info("AI客服知识库已存在,跳过自动同步");
+            }
+        } catch (Exception e) {
+            log.warn("AI客服知识库初始化失败,可稍后通过 /ai-customer-service/knowledge/sync 手动同步: {}", e.getMessage());
+        }
+    }
+
+    /**
      * 检索客服知识
      */
     public List<Document> search(String query, int topK) {

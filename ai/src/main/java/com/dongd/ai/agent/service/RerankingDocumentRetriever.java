@@ -37,6 +37,11 @@ public class RerankingDocumentRetriever implements DocumentRetriever {
      */
     private static final String FILTER_EXPRESSION = "type == 'ai_customer_service'";
 
+    /**
+     * rerank 权限不足等不可恢复错误后的跳过时长(毫秒)
+     */
+    private static final long RERANK_SKIP_MILLIS = 10 * 60 * 1000L;
+
     private final VectorStore vectorStore;
     private final DashScopeRerankModel rerankModel;
 
@@ -52,6 +57,11 @@ public class RerankingDocumentRetriever implements DocumentRetriever {
     @Value("${spring.ai.dashscope.rerank.top-n:3}")
     private int rerankTopN;
 
+    /**
+     * rerank 暂不可用时跳过精排的截止时间戳,避免每次对话都重复失败请求
+     */
+    private volatile long rerankDisabledUntil = 0L;
+
     public RerankingDocumentRetriever(VectorStore vectorStore, DashScopeRerankModel rerankModel) {
         this.vectorStore = vectorStore;
         this.rerankModel = rerankModel;
@@ -65,7 +75,14 @@ public class RerankingDocumentRetriever implements DocumentRetriever {
                 .topK(recallTopK)
                 .filterExpression(FILTER_EXPRESSION)
                 .build();
-        List<Document> candidates = vectorStore.similaritySearch(searchRequest);
+        List<Document> candidates;
+        try {
+            candidates = vectorStore.similaritySearch(searchRequest);
+        } catch (Exception e) {
+            // 向量检索依赖外部 embedding 服务,失败时跳过知识上下文,避免阻塞整轮对话
+            log.warn("知识库向量召回失败,跳过知识上下文: {}", e.getMessage());
+            return java.util.Collections.emptyList();
+        }
 
         if (candidates == null) {
             return java.util.Collections.emptyList();
@@ -73,6 +90,9 @@ public class RerankingDocumentRetriever implements DocumentRetriever {
         if (candidates.size() <= rerankTopN) {
             log.debug("知识库召回 {} 条,无需精排", candidates.size());
             return candidates;
+        }
+        if (System.currentTimeMillis() < rerankDisabledUntil) {
+            return candidates.stream().limit(rerankTopN).toList();
         }
 
         // 2. 精排:rerank 模型按语义相关性重排
@@ -89,8 +109,15 @@ public class RerankingDocumentRetriever implements DocumentRetriever {
             log.debug("知识库召回 {} 条,rerank 精排保留 {} 条", candidates.size(), reranked.size());
             return reranked;
         } catch (Exception e) {
-            // rerank 失败时降级为直接返回召回结果
-            log.warn("rerank 精排失败,降级为向量召回结果: {}", e.getMessage());
+            String message = e.getMessage();
+            // rerank 鉴权/权限类错误短期内不会恢复,跳过精排一段时间,直接使用向量召回结果
+            if (message != null && (message.contains("403") || message.contains("AccessDenied"))) {
+                rerankDisabledUntil = System.currentTimeMillis() + RERANK_SKIP_MILLIS;
+                log.warn("rerank 权限不足,{} 分钟内跳过精排,降级为向量召回结果: {}",
+                        RERANK_SKIP_MILLIS / 60000, message);
+            } else {
+                log.warn("rerank 精排失败,降级为向量召回结果: {}", message);
+            }
             return candidates.stream().limit(rerankTopN).toList();
         }
     }

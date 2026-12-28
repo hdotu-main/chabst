@@ -2,6 +2,7 @@ package com.dongd.ai.agent.config;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
 import com.dongd.ai.agent.service.CustomerServiceTools;
+import com.dongd.ai.agent.service.KnowledgeBaseService;
 import com.dongd.ai.agent.service.RedisChatMemoryRepository;
 import com.dongd.ai.agent.service.RerankingDocumentRetriever;
 import org.springframework.ai.chat.client.ChatClient;
@@ -11,6 +12,7 @@ import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.rag.advisor.RetrievalAugmentationAdvisor;
 import org.springframework.ai.rag.retrieval.join.ConcatenationDocumentJoiner;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -78,5 +80,13 @@ public class AiCustomerServiceConfig {
                         MessageChatMemoryAdvisor.builder(aiChatMemory).build()
                 )
                 .build();
+    }
+
+    /**
+     * 启动后确保客服知识库已灌入内置 FAQ
+     */
+    @Bean
+    public ApplicationRunner aiCustomerServiceKnowledgeInitializer(KnowledgeBaseService knowledgeBaseService) {
+        return args -> knowledgeBaseService.ensureInitialized();
     }
 }

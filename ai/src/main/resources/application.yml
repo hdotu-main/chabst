@@ -13,14 +13,19 @@ spring:
   cloud:
     nacos:
       discovery:
-        server-addr: ${NACOS_SERVER_ADDR}
-        username: ${NACOS_USER}
-        password: ${NACOS_PASSWORD}
+        server-addr: ${NACOS_SERVER_ADDR:chabst.shop:8848}
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
       config:
-        server-addr: ${NACOS_SERVER_ADDR}
-        username: ${NACOS_USER}
-        password: ${NACOS_PASSWORD}
+        server-addr: ${NACOS_SERVER_ADDR:chabst.shop:8848}
+        username: ${NACOS_USER:nacos}
+        password: ${NACOS_PASSWORD:nacos}
         file-extension: yaml
+  http:
+    clients:
+      # 外部模型/向量请求的连接与读取超时，避免目标不可达时长时间无首字响应
+      connect-timeout: 3s
+      read-timeout: 30s
   config:
     import:
       - nacos:redis.yml?group=DEFAULT_GROUP&refreshEnabled=true
@@ -33,6 +38,13 @@ spring:
       - nacos:file-size-limit.yml?group=DEFAULT_GROUP&refreshEnabled=true
       - nacos:openfeign.yml?group=DEFAULT_GROUP&refreshEnabled=true
   ai:
+    # 缩短外部模型/向量调用的重试间隔，避免瞬时网络/DNS 抖动导致首字等待数十秒
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 500ms
+        multiplier: 1
+        max-interval: 1s
     model:
       # ai 模块同时引入了 openai 与 dashscope 两个 starter，显式指定向量模型使用 openai 自动配置（与 openai.yml 保持一致）
       embedding: openai
